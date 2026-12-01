@@ -4,9 +4,9 @@
 
 # The Useless Invention Pitch Tank — SnoozeLight
 
-One line, 183 characters, selling an everyday object nobody needs:
+One line, 198 characters, selling an everyday object nobody needs:
 
-> Investors, meet the SnoozeLight: a bedside lamp that waits until you're finally asleep, then turns itself on to congratulate you. It has never once let anyone sleep through the night.
+> Investors, meet the SnoozeLight: a lamp that waits until you're finally asleep, then turns itself on to congratulate you. Not one customer has slept through the night. They're too tired to complain.
 
 ## How it works
 
