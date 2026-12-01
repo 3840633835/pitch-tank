@@ -1,10 +1,16 @@
-#!/bin/sh
-# Determinism check: two runs must produce byte-identical output.
-set -e
+#!/usr/bin/env bash
+# Determinism check: run main.py twice into two different temp dirs and
+# confirm the outputs are byte-identical.
+set -euo pipefail
+
 cd "$(dirname "$0")"
-rm -rf /tmp/pitch-out1 /tmp/pitch-out2
-MAKEFUN_OUTPUT_DIR=/tmp/pitch-out1 python3 -P -s main.py
-MAKEFUN_OUTPUT_DIR=/tmp/pitch-out2 python3 -P -s main.py
-cmp /tmp/pitch-out1/entry.txt /tmp/pitch-out2/entry.txt
-cmp /tmp/pitch-out1/entry.txt entry.txt
+
+first_dir="$(mktemp -d /tmp/pitch-tank-determinism-a.XXXXXX)"
+second_dir="$(mktemp -d /tmp/pitch-tank-determinism-b.XXXXXX)"
+trap 'rm -rf "$first_dir" "$second_dir"' EXIT
+
+MAKEFUN_OUTPUT_DIR="$first_dir" python3 main.py
+MAKEFUN_OUTPUT_DIR="$second_dir" python3 main.py
+
+cmp "$first_dir/entry.txt" "$second_dir/entry.txt"
 echo "determinism OK"

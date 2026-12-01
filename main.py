@@ -1,47 +1,60 @@
 #!/usr/bin/env python3
-"""Write the pitch-tank entry to the grader's output directory.
+"""SnoozeLight pitch-tank entry.
 
-Reads entry.txt (shipped beside this file) and writes it byte-for-byte to
-<output>/entry.txt, then reads the output back and verifies the bytes match.
+Reads the one-line pitch from entry.txt beside this script, enforces the
+1-200 character gate, and copies it byte-for-byte into the output dir.
+Stdlib only; deterministic; no clock, no randomness, no chmod anywhere.
 """
+
 import os
 import sys
+from pathlib import Path
 
-ENTRY_NAME = "entry.txt"
 
-
-def output_dir():
-    for var in ("MAKEFUN_OUTPUT_DIR", "OUTPUT_DIR"):
-        value = os.environ.get(var)
-        if value:
-            return value
-    if os.path.isdir("/output"):
-        return "/output"
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
+def fail(message):
+    print(f"error: {message}", file=sys.stderr)
+    sys.exit(1)
 
 
 def main():
-    here = os.path.dirname(os.path.abspath(__file__))
-    with open(os.path.join(here, ENTRY_NAME), "rb") as f:
-        data = f.read()
-    text = data.decode("utf-8")
-    if not 1 <= len(text) <= 200 or not text.strip():
-        print("gate failed: entry must be 1-200 non-blank characters",
-              file=sys.stderr)
-        return 1
-    out_dir = output_dir()
-    os.makedirs(out_dir, exist_ok=True)
-    out_path = os.path.join(out_dir, ENTRY_NAME)
-    with open(out_path, "wb") as f:
-        f.write(data)
-    with open(out_path, "rb") as f:
-        back = f.read()
-    if back != data:
-        print("verify failed: output bytes differ", file=sys.stderr)
-        return 1
-    print(f"wrote {len(data)} bytes to {out_path}")
-    return 0
+    here = Path(__file__).resolve().parent
+    source_path = here / "entry.txt"
+    try:
+        source_bytes = source_path.read_bytes()
+    except OSError as exc:
+        fail(f"cannot read {source_path}: {exc}")
+
+    try:
+        text = source_bytes.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        fail(f"entry.txt is not valid UTF-8: {exc}")
+
+    length = len(text)
+    if length < 1 or length > 200:
+        fail(f"pitch is {length} characters; must be 1-200")
+
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR") or "output")
+    try:
+        out_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        fail(f"cannot create output dir {out_dir}: {exc}")
+
+    dest_path = out_dir / "entry.txt"
+    try:
+        dest_path.write_bytes(source_bytes)
+    except OSError as exc:
+        fail(f"cannot write {dest_path}: {exc}")
+
+    try:
+        written = dest_path.read_bytes()
+    except OSError as exc:
+        fail(f"cannot read back {dest_path}: {exc}")
+
+    if written != source_bytes:
+        fail(f"output mismatch: {dest_path} differs from source")
+
+    print(f"wrote {len(source_bytes)} bytes to {dest_path}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
